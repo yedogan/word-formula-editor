@@ -17,13 +17,14 @@
 <p class="muted">Word için görsel formül editörü. Formüller MathType görünümünde eklenir; eski MathType formüllerini tıklayıp düzenleyebilirsiniz. Eklentisi olmayan biri de belgeyi açıp formülleri görür.</p>
 <p><a class="btn" href="manifest.xml" download="formul-editoru-manifest.xml">manifest.xml dosyasını indir</a></p>
 
-<h2>Mac'te kurulum</h2>
+<h2>Mac'te kurulum (1 dakika)</h2>
 <ol>
- <li>Word'ü kapatın.</li>
- <li>Finder'da <b>Git → Klasöre Git…</b> (⇧⌘G) açıp şu yolu yapıştırın:<br><code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code><br><span class="muted">Klasör yoksa <code>Documents</code> içinde <code>wef</code> adıyla oluşturun.</span></li>
- <li>İndirdiğiniz <code>manifest.xml</code> dosyasını bu klasöre kopyalayın.</li>
- <li>Word'ü açın, bir belge açın: <b>Ekle</b> sekmesinde <b>Formül Editörü</b> düğmesi görünür. Görünmezse <b>Ekle → Eklentiler → Eklentilerim</b> altındaki <i>Geliştirici Eklentileri</i>'ne bakın.</li>
+ <li>Word'ü kapatın (<b>⌘Q</b>).</li>
+ <li><b>Terminal</b>'i açın (Spotlight'ta ⌘Boşluk → "Terminal"), aşağıdaki satırı yapıştırıp Enter'a basın:<br>
+ <code style="display:block;white-space:pre-wrap;word-break:break-all;margin-top:6px;padding:8px">mkdir -p ~/Library/Containers/com.microsoft.Word/Data/Documents/wef &amp;&amp; curl -fsSL https://yedogan.github.io/word-formula-editor/manifest.xml -o ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/formul-editoru.xml &amp;&amp; echo Tamam</code></li>
+ <li>Word'ü açın, bir belge açın: <b>Giriş (Home) → Eklentiler (Add-ins)</b> → <b>Formül Editörü</b>. Panel sağda açılır; sonraki açılışlarda <b>Ekle (Insert)</b> sekmesinde de düğmesi görünür.</li>
 </ol>
+<p class="muted">Terminal kullanmak istemezseniz: yukarıdaki düğmeyle manifest dosyasını indirin, Finder'da ⇧⌘G ile <code>~/Library/Containers/com.microsoft.Word/Data/Documents</code> klasörüne gidin, içinde <code>wef</code> adlı bir klasör açıp dosyayı oraya koyun.</p>
 
 <h2>Windows'ta kurulum</h2>
 <ol>
