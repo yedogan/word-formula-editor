@@ -5,12 +5,12 @@ ole = base64.b64encode(open('test/samples/oleObject1.bin','rb').read()).decode()
 OOXML = f'<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"><pkg:part pkg:name="/word/document.xml"><pkg:xmlData><w:document xmlns:w="x"><o:OLEObject xmlns:o="y" ProgID="Equation.DSMT4"/></w:document></pkg:xmlData></pkg:part><pkg:part pkg:name="/word/embeddings/oleObject1.bin" pkg:contentType="application/vnd.openxmlformats-officedocument.oleObject"><pkg:binaryData>{ole}</pkg:binaryData></pkg:part></pkg:package>'
 MOCK = r"""
 window.__ooxml=[]; window.__selOle=false;
-window.Office={HostType:{Word:'Word'},EventType:{DocumentSelectionChanged:'sel'},
+window.Office={CoercionType:{Ooxml:'ooxml'},AsyncResultStatus:{Succeeded:'succeeded'},HostType:{Word:'Word'},EventType:{DocumentSelectionChanged:'sel'},
  onReady:(cb)=>setTimeout(()=>cb({host:'Word'}),0),
- context:{requirements:{isSetSupported:()=>true},document:{addHandlerAsync:(t,h)=>{window.__selHandler=h}}}};
+ context:{requirements:{isSetSupported:()=>true},document:{getSelectedDataAsync:(t,cb)=>cb({status:'succeeded',value:OOXML}),addHandlerAsync:(t,h)=>{window.__selHandler=h}}}};
 const rng=()=>({load(){},text:'',font:{load(){},size:12},paragraphs:{getFirst:()=>({load(){},text:'',insertParagraph:()=>({getRange:()=>rng()})})},
   inlinePictures:{load(){},items:[]},
-  getOoxml:()=>({value: window.__selOle ? OOXML : '<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"/>'}),
+  getOoxml:()=>{throw Object.assign(new Error('GeneralException'),{code:'GeneralException'})},
   insertOoxml:(x)=>{window.__ooxml.push(x); return {getRange:()=>({select(){}})}} });
 window.Word={run:async(f)=>f({sync:async()=>{},document:{getSelection:()=>rng()}})};
 """.replace('OOXML', json.dumps(OOXML))

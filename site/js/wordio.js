@@ -1,5 +1,5 @@
 // Word ile alışveriş: formül resmini OOXML paketine koyma, seçili formülü tanıma.
-/* global Word */
+/* global Word, Office */
 import { utf8ToB64 } from './render.js';
 import { oleToLatex } from './mtef.js';
 
@@ -72,23 +72,56 @@ export function mathTypeLatexFromOoxml(ooxml) {
   throw new Error('MathType nesnesinin verisi Word’den alınamadı');
 }
 
+// Office'in eski (ortak) API'si ile seçimin OOXML'i — Word.Range.getOoxml çalışmazsa yedek
+function selectedOoxmlCommon() {
+  return new Promise((resolve, reject) => {
+    Office.context.document.getSelectedDataAsync(Office.CoercionType.Ooxml, (r) =>
+      r.status === Office.AsyncResultStatus.Succeeded ? resolve(r.value) : reject(r.error));
+  });
+}
+
+export const diag = { last: [] };
+const note = (step, e) => { diag.last.push(`${step}: ${e && (e.code || e.name)} ${e && e.message}`); };
+
 /**
  * Seçimde düzenlenebilir bir formül var mı?
  * @returns {Promise<null | {kind:'ours'|'mathtype', latex:string}>}
  */
 export async function detectSelection() {
+  diag.last = [];
   return Word.run(async (ctx) => {
     const sel = ctx.document.getSelection();
     sel.load('text');
-    const pics = sel.inlinePictures;
-    pics.load('items/altTextTitle,items/altTextDescription');
     await ctx.sync();
     if (sel.text.length > 3) return null;
-    const ours = pics.items.find((p) => p.altTextTitle === TITLE);
-    if (ours && pics.items.length === 1) return { kind: 'ours', latex: ours.altTextDescription || '' };
-    const ox = sel.getOoxml();
-    await ctx.sync();
-    const latex = mathTypeLatexFromOoxml(ox.value);
-    return latex == null ? null : { kind: 'mathtype', latex };
+
+    // 1) Bu editörün formül resmi
+    try {
+      const pics = sel.inlinePictures;
+      pics.load('items/altTextTitle,items/altTextDescription');
+      await ctx.sync();
+      const ours = pics.items.find((p) => p.altTextTitle === TITLE);
+      if (ours && pics.items.length === 1) return { kind: 'ours', latex: ours.altTextDescription || '' };
+    } catch (e) { note('resim', e); }
+
+    // 2) MathType nesnesi: önce Word API, olmazsa ortak API, olmazsa paragrafın tamamı
+    const tries = [
+      ['getOoxml', async () => { const o = sel.getOoxml(); await ctx.sync(); return o.value; }],
+      ['getSelectedDataAsync', () => selectedOoxmlCommon()],
+      ['paragraf', async () => {
+        const o = sel.paragraphs.getFirst().getOoxml(); await ctx.sync();
+        const n = (o.value.match(/ProgID="Equation\.DSMT/g) || []).length;
+        return n === 1 ? o.value : null; // birden fazla formül varsa hangisi olduğunu bilemeyiz
+      }],
+    ];
+    for (const [name, fn] of tries) {
+      let ox = null;
+      try { ox = await fn(); } catch (e) { note(name, e); continue; }
+      if (ox && /Equation\.DSMT|Equation\.3/.test(ox)) {
+        const latex = mathTypeLatexFromOoxml(ox);
+        if (latex != null) return { kind: 'mathtype', latex };
+      }
+    }
+    return null;
   });
 }

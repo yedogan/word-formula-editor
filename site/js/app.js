@@ -2,7 +2,7 @@
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
 import { PALETTE } from './palette.js';
 import { renderLatex } from './render.js';
-import { buildPicturePackage, detectSelection } from './wordio.js';
+import { buildPicturePackage, detectSelection, diag } from './wordio.js';
 
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');
@@ -184,9 +184,11 @@ async function onSelectionChanged() {
       } else if (editing) {
         leaveEdit();
       }
+      $('diag').textContent = diag.last.join('\n');
     } catch (err) {
       console.error(err);
       status('Bu formül okunamadı: ' + (err.message || err), 'err');
+      $('diag').textContent = [...diag.last, 'genel: ' + (err.code || '') + ' ' + (err.message || err)].join('\n');
     } finally {
       busy = false;
     }
