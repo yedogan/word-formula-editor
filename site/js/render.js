@@ -37,6 +37,16 @@ export async function renderLatex(latex, opts = {}) {
   const heightPt = em(vh);
   const depthPt = Math.max(0, em(vy + vh));
 
+  // Opak beyaz zemin: Word saydam yerlere yapılan tıklamayı yazıya yönlendiriyor;
+  // zemin sayesinde formülün her yerine tıklanınca formül seçilir.
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  const [vx0] = svgEl.getAttribute('viewBox').split(/\s+/).map(Number);
+  bg.setAttribute('x', vx0);
+  bg.setAttribute('y', vy);
+  bg.setAttribute('width', vw);
+  bg.setAttribute('height', vh);
+  bg.setAttribute('fill', '#ffffff');
+  svgEl.insertBefore(bg, svgEl.firstChild);
   svgEl.removeAttribute('style');
   svgEl.removeAttribute('role');
   svgEl.removeAttribute('focusable');
@@ -62,7 +72,10 @@ async function svgToPng(svg, widthPt, heightPt) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, w, h);
+  g.drawImage(img, 0, 0, w, h);
   return canvas.toDataURL('image/png').split(',')[1];
 }
 
