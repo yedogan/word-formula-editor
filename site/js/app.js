@@ -94,6 +94,7 @@ function status(msg, kind = '') {
 // ---------- Düzenleme durumu ----------
 let editing = null; // { kind: 'ours'|'mathtype', latex }
 function enterEdit(found) {
+  if (editing) release(editing);
   editing = found;
   mf.setValue(found.latex, { silenceNotifications: true });
   latexBox.value = found.latex;
@@ -103,9 +104,15 @@ function enterEdit(found) {
   $('insertBtn').textContent = 'Güncelle';
   status('');
 }
+function release(found) {
+  if (!found || !found.range) return;
+  const r = found.range;
+  Word.run(r, async (ctx) => { ctx.trackedObjects.remove(r); await ctx.sync(); }).catch(() => {});
+}
 function leaveEdit({ clear = false } = {}) {
   if (!editing) return;
   const untouched = mf.value === editing.latex;
+  release(editing);
   editing = null;
   $('editBadge').hidden = true;
   $('newBtn').hidden = true;
@@ -126,33 +133,40 @@ async function commit() {
   $('insertBtn').disabled = true;
   const wasEditing = !!editing;
   try {
-    await Word.run(async (ctx) => {
-      const sel = ctx.document.getSelection();
-      sel.font.load('size');
+    const draw = async (ctx, r) => {
+      r.font.load('size');
       await ctx.sync();
-      const fontPt = sel.font.size || 12;
-      let img;
       try {
-        img = await renderLatex(latex, { fontPt });
+        return await renderLatex(latex, { fontPt: r.font.size || 12 });
       } catch (e) {
         throw new Error('Formül çizilemedi: ' + e.message);
       }
-
-      let target = sel;
-      if (wasEditing) {
-        // Düzenlenen formül hâlâ seçili mi?
-        const again = await detectSelection();
-        if (!again) throw new Error('Güncellenecek formül artık seçili değil. Formülü bir kez tıklayıp tekrar deneyin.');
-      } else if (display) {
-        const p = sel.paragraphs.getFirst();
-        p.load('text');
+    };
+    if (wasEditing) {
+      // Düzenlenen formülün kayıtlı yerine yaz (seçim değişmiş olsa bile)
+      const r = editing.range;
+      await Word.run(r, async (ctx) => {
+        const img = await draw(ctx, r);
+        const nr = r.insertOoxml(buildPicturePackage(img, latex), 'Replace');
+        nr.getRange('End').select();
         await ctx.sync();
-        target = p.text.trim() ? p.insertParagraph('', 'After').getRange('Start') : sel;
-      }
-      const range = target.insertOoxml(buildPicturePackage(img, latex, { display: display && !wasEditing }), 'Replace');
-      range.getRange('End').select();
-      await ctx.sync();
-    });
+      });
+    } else {
+      await Word.run(async (ctx) => {
+        const sel = ctx.document.getSelection();
+        const img = await draw(ctx, sel);
+        let target = sel;
+        if (display) {
+          const p = sel.paragraphs.getFirst();
+          p.load('text');
+          await ctx.sync();
+          target = p.text.trim() ? p.insertParagraph('', 'After').getRange('Start') : sel;
+        }
+        const nr = target.insertOoxml(buildPicturePackage(img, latex, { display }), 'Replace');
+        nr.getRange('End').select();
+        await ctx.sync();
+      });
+    }
     leaveEdit({ clear: true });
     mf.setValue('');
     latexBox.value = '';
@@ -180,10 +194,11 @@ async function onSelectionChanged() {
     busy = true;
     try {
       const found = await detectSelection();
+      // Formül bulunursa aç; bulunamazsa düzenlemeyi kapatma (Word seçim olaylarını
+      // bazen arka arkaya gönderiyor). Çıkmak için "Yeni formül".
       if (found) {
         if (!editing || editing.latex !== found.latex) enterEdit(found);
-      } else if (editing) {
-        leaveEdit();
+        else release(found);
       }
       $('diag').textContent = diag.last.join('\n');
     } catch (err) {

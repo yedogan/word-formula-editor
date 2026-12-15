@@ -105,7 +105,11 @@ export async function detectSelection() {
       pics.load('items/altTextTitle,items/altTextDescription');
       await ctx.sync();
       const ours = pics.items.find((p) => p.altTextTitle === TITLE);
-      if (ours && pics.items.length === 1) return { kind: 'ours', latex: ours.altTextDescription || '' };
+      if (ours && pics.items.length === 1) {
+        ctx.trackedObjects.add(sel);
+        await ctx.sync();
+        return { kind: 'ours', latex: ours.altTextDescription || '', range: sel };
+      }
     } catch (e) { note('resim', e); }
 
     // 2) MathType nesnesi: önce Word API, olmazsa ortak API, olmazsa paragrafın tamamı
@@ -124,7 +128,12 @@ export async function detectSelection() {
       diag.last.push(`${name}: ${ox ? ox.length + ' bayt' : 'boş'}${ox && /Equation\.DSMT/.test(ox) ? ', MathType bulundu' : ''}${ox && /binaryData/.test(ox) ? ', ikili veri var' : ''}`);
       if (ox && /Equation\.DSMT|Equation\.3/.test(ox)) {
         const latex = mathTypeLatexFromOoxml(ox);
-        if (latex != null) return { kind: 'mathtype', latex };
+        if (latex != null) {
+          // Formülün yerini hatırla: seçim sonradan değişse de Güncelle aynı formülü değiştirir
+          ctx.trackedObjects.add(sel);
+          await ctx.sync();
+          return { kind: 'mathtype', latex, range: sel };
+        }
       }
     }
     return null;

@@ -12,7 +12,7 @@ const rng=()=>({load(){},text:'',font:{load(){},size:12},paragraphs:{getFirst:()
   inlinePictures:{load(){},items:[]},
   getOoxml:()=>{throw Object.assign(new Error('GeneralException'),{code:'GeneralException'})},
   insertOoxml:(x)=>{window.__ooxml.push(x); return {getRange:()=>({select(){}})}} });
-window.Word={run:async(f)=>f({sync:async()=>{},document:{getSelection:()=>rng()}})};
+window.Word={run:async(a,b)=>(typeof a==='function'?a:b)({sync:async()=>{},trackedObjects:{add(){},remove(){}},document:{getSelection:()=>rng()}})};
 """.replace('OOXML', json.dumps(OOXML))
 async def main():
     async with async_playwright() as p:
@@ -25,6 +25,9 @@ async def main():
         print('badge:', await pg.inner_text('#editBadge'), '| hidden:', await pg.eval_on_selector('#editBadge','e=>e.hidden'))
         print('field:', await pg.eval_on_selector('#mf','e=>e.getValue("latex-unstyled")'))
         print('button:', await pg.inner_text('#insertBtn'))
+        # seçim başka yere geçse de düzenleme açık kalmalı
+        await pg.evaluate('window.__selOle=false; window.__selHandler()'); await pg.wait_for_timeout(600)
+        print('after deselect hidden:', await pg.eval_on_selector('#editBadge','e=>e.hidden'), '| field:', await pg.eval_on_selector('#mf','e=>e.getValue("latex-unstyled")')[:20] if False else await pg.eval_on_selector('#mf','e=>e.getValue("latex-unstyled").slice(0,20)'))
         await pg.screenshot(path='test/out/edit.png')
         await pg.click('#insertBtn'); await pg.wait_for_timeout(2500)
         print('status:', await pg.inner_text('#status'))
