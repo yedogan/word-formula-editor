@@ -1,0 +1,18 @@
+{
+  "name": "word-formula-editor",
+  "version": "1.0.0",
+  "description": "Word için görsel formül editörü (Office eklentisi)",
+  "scripts": {
+    "symbols": "node scripts/gen-symbols.mjs",
+    "manifest": "node scripts/build-manifest.mjs && cp manifest.xml site/manifest.xml",
+    "vendor": "mkdir -p site/vendor/mathlive site/vendor/katex && cp node_modules/mathlive/mathlive.min.mjs node_modules/mathlive/mathlive-static.css node_modules/mathlive/LICENSE.txt site/vendor/mathlive/ && cp -r node_modules/mathlive/fonts site/vendor/mathlive/ && cp node_modules/katex/dist/katex.mjs node_modules/katex/LICENSE site/vendor/katex/",
+    "test": "node test/render.mjs"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "katex": "^0.19.1",
+    "mathlive": "^0.111.4"
+  },
+  "type": "module"
+}

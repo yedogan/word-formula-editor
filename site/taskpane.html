@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Formül Editörü</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="vendor/mathlive/mathlive-static.css" />
+  <link rel="stylesheet" href="css/taskpane.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="mode" role="radiogroup" aria-label="Yerleşim">
+      <button type="button" class="seg is-on" data-display="0" role="radio" aria-checked="true">Satır içi</button>
+      <button type="button" class="seg" data-display="1" role="radio" aria-checked="false">Ayrı satır</button>
+    </div>
+    <button type="button" id="settingsBtn" class="icon-btn" title="Ayarlar" aria-label="Ayarlar">⚙︎</button>
+  </header>
+
+  <div id="settings" class="settings" hidden>
+    <label>Ondalık ayırıcı
+      <select id="decimalSel">
+        <option value=",">Virgül (3,5)</option>
+        <option value=".">Nokta (3.5)</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="editBadge" class="badge" hidden>Seçili formül düzenleniyor</div>
+
+  <math-field id="mf" aria-label="Formül"></math-field>
+
+  <div class="actions">
+    <button type="button" id="insertBtn" class="primary">Ekle</button>
+    <button type="button" id="newBtn" class="ghost" hidden>Yeni formül</button>
+    <button type="button" id="clearBtn" class="ghost">Temizle</button>
+  </div>
+  <p class="hint">Kısayol: <kbd>⌘</kbd>+<kbd>Enter</kbd> ekler. Belgedeki bir formülü tıklarsanız burada düzenlemek için açılır.</p>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <nav id="tabs" class="tabs" role="tablist"></nav>
+  <div id="palette" class="palette"></div>
+
+  <details class="latex">
+    <summary>LaTeX</summary>
+    <textarea id="latexBox" spellcheck="false" rows="3"></textarea>
+  </details>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

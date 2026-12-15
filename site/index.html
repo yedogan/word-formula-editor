@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Formül Editörü — Word eklentisi</title>
+<link rel="icon" href="assets/icon-32.png" />
+<style>
+ body{font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2433;max-width:720px;margin:48px auto;padding:0 20px}
+ h1{font-size:28px;margin:0 0 4px;display:flex;gap:12px;align-items:center} h1 img{width:40px;height:40px}
+ h2{font-size:19px;margin-top:32px} code{background:#f2f4f8;padding:1px 5px;border-radius:4px;font-size:14px}
+ .btn{display:inline-block;background:#2457c5;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+ ol li{margin-bottom:6px} .muted{color:#6b7280}
+</style>
+</head>
+<body>
+<h1><img src="assets/icon-64.png" alt="" />Formül Editörü</h1>
+<p class="muted">Word için görsel formül editörü. Formüller Word'ün kendi denklemi olarak eklenir; eklentisi olmayan biri de belgeyi açıp formülleri görebilir.</p>
+<p><a class="btn" href="manifest.xml" download="formul-editoru-manifest.xml">manifest.xml dosyasını indir</a></p>
+
+<h2>Mac'te kurulum</h2>
+<ol>
+ <li>Word'ü kapatın.</li>
+ <li>Finder'da <b>Git → Klasöre Git…</b> (⇧⌘G) açıp şu yolu yapıştırın:<br><code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code><br><span class="muted">Klasör yoksa <code>Documents</code> içinde <code>wef</code> adıyla oluşturun.</span></li>
+ <li>İndirdiğiniz <code>manifest.xml</code> dosyasını bu klasöre kopyalayın.</li>
+ <li>Word'ü açın, bir belge açın: <b>Ekle</b> sekmesinde <b>Formül Editörü</b> düğmesi görünür. Görünmezse <b>Ekle → Eklentiler → Eklentilerim</b> altındaki <i>Geliştirici Eklentileri</i>'ne bakın.</li>
+</ol>
+
+<h2>Windows'ta kurulum</h2>
+<ol>
+ <li>Bilgisayarda bir klasör oluşturup <code>manifest.xml</code>'i içine koyun ve klasörü ağda paylaşın (Klasör → Özellikler → Paylaşım).</li>
+ <li>Word → <b>Dosya → Seçenekler → Güven Merkezi → Güven Merkezi Ayarları → Güvenilir Eklenti Katalogları</b>: paylaşılan klasörün ağ yolunu (<code>\\BILGISAYAR\klasor</code>) ekleyin, <i>Menüde göster</i>'i işaretleyin.</li>
+ <li>Word'ü yeniden başlatın: <b>Ekle → Eklentilerim → Paylaşılan Klasör</b> altından <b>Formül Editörü</b>'nü ekleyin.</li>
+</ol>
+
+<h2>Kullanım</h2>
+<ul>
+ <li>Formülü yazın ya da paletten şablon seçin; <b>Ekle</b> (veya <code>⌘ Enter</code>).</li>
+ <li><b>Satır içi</b> formül metnin içine, <b>Ayrı satır</b> formül ortalanmış kendi satırına girer.</li>
+ <li>Daha önce eklediğiniz bir formülü tıklayın: panelde açılır, değiştirip <b>Güncelle</b>'ye basın.</li>
+ <li>Ondalık ayırıcıyı (virgül/nokta) ⚙︎ ayarlarından seçebilirsiniz.</li>
+</ul>
+<p class="muted">Açık kaynak bileşenler: MathLive (MIT), KaTeX (MIT).</p>
+</body>
+</html>
