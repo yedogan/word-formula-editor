@@ -1,12 +1,15 @@
 # Formül Editörü (Word eklentisi)
 
-Word için görsel formül editörü. Formül MathLive ile yazılır, KaTeX ayrıştırıcısıyla okunur ve
-`site/js/omml.js` içindeki dönüştürücüyle **Word'ün yerel denklemine (OMML)** çevrilerek eklenir.
-Her formül gizli bir içerik denetimi içine konur; LaTeX kaynağı belgenin içinde (Custom XML Part)
-saklanır, böylece formül tıklanınca editörde yeniden açılıp güncellenebilir.
+Word için MathType tarzı formül editörü.
+
+- Formül MathLive ile yazılır, MathJax (STIX Two — Times uyumlu yazı tipi) ile MathType görünümünde çizilir
+  ve Word'e satır içi resim (SVG + PNG yedek) olarak girer; LaTeX kaynağı resmin alt metninde saklanır.
+- Belgedeki bir formül tıklanınca panelde açılır: hem bu editörün formülleri hem de **eski masaüstü
+  MathType (Equation.DSMT4) nesneleri**. MathType nesnesinin içindeki MTEF verisi `site/js/mtef.js`
+  ile LaTeX'e çevrilir; güncellenen formül yeni biçimde (resim + LaTeX) yazılır.
 
 - Yayın: `site/` klasörü GitHub Pages'e otomatik yayınlanır → https://yedogan.github.io/word-formula-editor/
 - Kurulum talimatları: yayınlanan sayfanın kendisinde.
-- `npm run manifest [-- BASE_URL]` manifest'i yeniden üretir; `npm test` örnek formülleri dönüştürür.
+- `npm run manifest [-- BASE_URL]` manifest'i yeniden üretir; `npm run vendor` kütüphaneleri `site/vendor`'a kopyalar; `npm test` MathType örneklerini (test/samples, depoda yok) çevirir.
 
-Açık kaynak bileşenler: MathLive (MIT), KaTeX (MIT) — lisansları `site/vendor/` altında.
+Açık kaynak bileşenler: MathLive (MIT), MathJax ve STIX Two yazı tipi (Apache 2.0 / OFL), KaTeX sembol tablosu (MIT) — lisansları `site/vendor/` altında.

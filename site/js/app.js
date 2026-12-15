@@ -1,11 +1,9 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
-import katex from '../vendor/katex/katex.mjs';
-import { latexToOmml, buildPackage, UnsupportedError } from './omml.js';
 import { PALETTE } from './palette.js';
-import { store } from './store.js';
+import { renderLatex } from './render.js';
+import { buildPicturePackage, detectSelection } from './wordio.js';
 
-const TAG = 'fx:';
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');
 
@@ -94,12 +92,12 @@ function status(msg, kind = '') {
 }
 
 // ---------- Düzenleme durumu ----------
-let editing = null; // { tag, id, latex }
-function enterEdit(tag, data) {
-  editing = { tag, id: tag.slice(TAG.length), latex: data.latex };
-  mf.setValue(data.latex, { silenceNotifications: true });
-  latexBox.value = data.latex;
-  setDisplay(data.display);
+let editing = null; // { kind: 'ours'|'mathtype', latex }
+function enterEdit(found) {
+  editing = found;
+  mf.setValue(found.latex, { silenceNotifications: true });
+  latexBox.value = found.latex;
+  $('editBadge').textContent = found.kind === 'mathtype' ? 'MathType formülü düzenleniyor' : 'Seçili formül düzenleniyor';
   $('editBadge').hidden = false;
   $('newBtn').hidden = false;
   $('insertBtn').textContent = 'Güncelle';
@@ -112,7 +110,6 @@ function leaveEdit({ clear = false } = {}) {
   $('editBadge').hidden = true;
   $('newBtn').hidden = true;
   $('insertBtn').textContent = 'Ekle';
-  setDisplay(!!prefs.display);
   if (clear || untouched) { mf.setValue(''); latexBox.value = ''; }
 }
 
@@ -120,72 +117,48 @@ $('newBtn').addEventListener('click', () => { leaveEdit({ clear: true }); mf.foc
 $('clearBtn').addEventListener('click', () => { mf.setValue(''); latexBox.value = ''; status(''); mf.focus(); });
 
 // ---------- Word'e ekleme ----------
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-
 async function commit() {
   const latex = mf.getValue('latex-unstyled').trim();
   if (!latex) { status('Önce bir formül yazın.', 'err'); return; }
   if (/\\placeholder/.test(latex)) { status('Formülde boş kutu kaldı; doldurun ya da silin.', 'err'); return; }
 
-  let mathXml;
-  try {
-    mathXml = latexToOmml(katex, latex, { display });
-  } catch (err) {
-    const what = err instanceof UnsupportedError ? `“${err.message}” yapısı Word denklemine çevrilemiyor.` : 'Formül okunamadı.';
-    status(what, 'err');
-    console.error(err);
-    return;
-  }
-
-  const id = newId();
-  const tag = TAG + id;
-  const old = editing;
   $('insertBtn').disabled = true;
+  const wasEditing = !!editing;
   try {
-    await store.set(id, { latex, display });
     await Word.run(async (ctx) => {
-      let target;
-      if (old) {
-        const cc = ctx.document.contentControls.getByTag(old.tag).getFirstOrNullObject();
-        await ctx.sync();
-        // Yenisini eskisinin hemen arkasına koy, sonra eskisini sil (iç içe geçmesin)
-        target = cc.isNullObject ? ctx.document.getSelection() : cc.getRange('After');
-      } else {
-        target = ctx.document.getSelection();
-        if (display) {
-          const p = target.paragraphs.getFirst();
-          p.load('text');
-          await ctx.sync();
-          if (p.text.trim()) target = p.insertParagraph('', 'After').getRange('Start');
-        }
-      }
-      target.insertOoxml(buildPackage(mathXml, { tag }), 'Replace');
+      const sel = ctx.document.getSelection();
+      sel.font.load('size');
       await ctx.sync();
+      const fontPt = sel.font.size || 12;
+      let img;
+      try {
+        img = await renderLatex(latex, { fontPt });
+      } catch (e) {
+        throw new Error('Formül çizilemedi: ' + e.message);
+      }
 
-      if (old) {
-        const stale = ctx.document.contentControls.getByTag(old.tag);
-        stale.load('items');
+      let target = sel;
+      if (wasEditing) {
+        // Düzenlenen formül hâlâ seçili mi?
+        const again = await detectSelection();
+        if (!again) throw new Error('Güncellenecek formül artık seçili değil. Formülü bir kez tıklayıp tekrar deneyin.');
+      } else if (display) {
+        const p = sel.paragraphs.getFirst();
+        p.load('text');
         await ctx.sync();
-        stale.items.forEach((c) => c.delete(false));
+        target = p.text.trim() ? p.insertParagraph('', 'After').getRange('Start') : sel;
       }
-      const cc = ctx.document.contentControls.getByTag(tag).getFirstOrNullObject();
-      await ctx.sync();
-      if (!cc.isNullObject) {
-        cc.appearance = 'Hidden';
-        cc.title = 'Formül';
-        cc.getRange('After').select('End');
-      }
+      const range = target.insertOoxml(buildPicturePackage(img, latex, { display: display && !wasEditing }), 'Replace');
+      range.getRange('End').select();
       await ctx.sync();
     });
-    if (old) await store.remove(old.id).catch(() => {});
     leaveEdit({ clear: true });
     mf.setValue('');
     latexBox.value = '';
-    status(old ? 'Formül güncellendi.' : 'Formül eklendi.', 'ok');
+    status(wasEditing ? 'Formül güncellendi.' : 'Formül eklendi.', 'ok');
   } catch (err) {
     console.error(err);
-    await store.remove(id).catch(() => {});
-    status('Word formülü ekleyemedi: ' + (err.message || err), 'err');
+    status(err.message || String(err), 'err');
   } finally {
     $('insertBtn').disabled = false;
   }
@@ -198,29 +171,26 @@ mf.addEventListener('keydown', (e) => {
 
 // ---------- Belgede formül seçilince düzenlemeye aç ----------
 let selTimer = null;
+let busy = false;
 async function onSelectionChanged() {
   clearTimeout(selTimer);
   selTimer = setTimeout(async () => {
+    if (busy) return;
+    busy = true;
     try {
-      let tag = null;
-      await Word.run(async (ctx) => {
-        const cc = ctx.document.getSelection().parentContentControlOrNullObject;
-        cc.load('tag');
-        await ctx.sync();
-        if (!cc.isNullObject && cc.tag && cc.tag.startsWith(TAG)) tag = cc.tag;
-      });
-      if (tag) {
-        if (editing && editing.tag === tag) return;
-        const data = await store.get(tag.slice(TAG.length));
-        if (data) enterEdit(tag, data);
-        else status('Bu formülün kaynağı belgede bulunamadı (başka belgeden kopyalanmış olabilir). Word’ün kendi denklem araçlarıyla düzenleyebilirsiniz.', 'err');
+      const found = await detectSelection();
+      if (found) {
+        if (!editing || editing.latex !== found.latex) enterEdit(found);
       } else if (editing) {
         leaveEdit();
       }
     } catch (err) {
       console.error(err);
+      status('Bu formül okunamadı: ' + (err.message || err), 'err');
+    } finally {
+      busy = false;
     }
-  }, 150);
+  }, 200);
 }
 
 Office.onReady((info) => {

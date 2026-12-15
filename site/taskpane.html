@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Formül Editörü</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script>
+    window.MathJax = {
+      loader: { paths: { mathjax: './vendor/mathjax', 'mathjax-stix2': './vendor/mathjax-stix2-font' } },
+      svg: { fontCache: 'none' },
+      options: { enableMenu: false, menuOptions: { settings: { enrich: false, speech: false, braille: false, assistiveMml: false, collapsible: false } } },
+      startup: { typeset: false },
+    };
+  </script>
+  <script src="vendor/mathjax-stix2-font/tex-mml-svg-mathjax-stix2.js" defer></script>
   <link rel="stylesheet" href="vendor/mathlive/mathlive-static.css" />
   <link rel="stylesheet" href="css/taskpane.css" />
 </head>
@@ -35,7 +44,7 @@
     <button type="button" id="newBtn" class="ghost" hidden>Yeni formül</button>
     <button type="button" id="clearBtn" class="ghost">Temizle</button>
   </div>
-  <p class="hint">Kısayol: <kbd>⌘</kbd>+<kbd>Enter</kbd> ekler. Belgedeki bir formülü tıklarsanız burada düzenlemek için açılır.</p>
+  <p class="hint">Kısayol: <kbd>⌘</kbd>+<kbd>Enter</kbd> ekler. Belgedeki bir formüle (MathType formülleri dahil) tıklarsanız burada düzenlemek için açılır.</p>
   <div id="status" class="status" role="status" aria-live="polite"></div>
 
   <nav id="tabs" class="tabs" role="tablist"></nav>

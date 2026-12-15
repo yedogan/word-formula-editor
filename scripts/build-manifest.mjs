@@ -33,7 +33,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="${BASE}/taskpane.html" />
+    <SourceLocation DefaultValue="${BASE}/taskpane.html?v=${VERSION}" />
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -84,7 +84,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
         <bt:Image id="Icon.80" DefaultValue="${BASE}/assets/icon-80.png" />
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Taskpane.Url" DefaultValue="${BASE}/taskpane.html" />
+        <bt:Url id="Taskpane.Url" DefaultValue="${BASE}/taskpane.html?v=${VERSION}" />
         <bt:Url id="Commands.Url" DefaultValue="${BASE}/commands.html" />
         <bt:Url id="Home.Url" DefaultValue="${BASE}/" />
       </bt:Urls>
