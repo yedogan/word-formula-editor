@@ -1,7 +1,7 @@
 // Word ile alışveriş: formül resmini OOXML paketine koyma, seçili formülü tanıma.
 /* global Word, Office */
-import { utf8ToB64 } from './render.js?v=1.1.9';
-import { oleToLatex } from './mtef.js?v=1.1.9';
+import { utf8ToB64 } from './render.js?v=1.2.0';
+import { oleToLatex } from './mtef.js?v=1.2.0';
 
 export const TITLE = 'Formül Editörü';
 const EMU = 12700; // 1 pt
@@ -119,7 +119,7 @@ export async function detectSelection() {
     // 2) MathType nesnesi: önce Word API, olmazsa ortak API, olmazsa paragrafın tamamı
     const tries = [
       ['getOoxml', async () => { const o = sel.getOoxml(); await ctx.sync(); return o.value; }],
-      ['getSelectedDataAsync', () => selectedOoxmlCommon()],
+      ['getSelectedDataAsync', () => Promise.race([selectedOoxmlCommon(), new Promise((_, rej) => setTimeout(() => rej(new Error('zaman aşımı')), 2500))])],
       ['paragraf', async () => {
         const o = sel.paragraphs.getFirst().getOoxml(); await ctx.sync();
         const n = (o.value.match(/ProgID="Equation\.DSMT/g) || []).length;

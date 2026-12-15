@@ -1,8 +1,8 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
-import { PALETTE } from './palette.js?v=1.1.9';
-import { renderLatex, normalizeLatex } from './render.js?v=1.1.9';
-import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.1.9';
+import { PALETTE } from './palette.js?v=1.2.0';
+import { renderLatex, normalizeLatex } from './render.js?v=1.2.0';
+import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.2.0';
 
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');
@@ -220,26 +220,30 @@ mf.addEventListener('keydown', (e) => {
 // ---------- Belgede formül seçilince düzenlemeye aç ----------
 let selTimer = null;
 let busy = false;
+let again = false;
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Word yanıt vermedi (zaman aşımı)')), ms))]);
 async function onSelectionChanged() {
   clearTimeout(selTimer);
   selTimer = setTimeout(async () => {
-    if (busy) return;
+    if (busy) { again = true; return; } // bitince bir kez daha bak
     busy = true;
+    const t0 = new Date().toLocaleTimeString('tr-TR');
     try {
-      const found = await detectSelection();
+      const found = await withTimeout(detectSelection(), 6000);
       // Formül bulunursa aç; bulunamazsa düzenlemeyi kapatma (Word seçim olaylarını
       // bazen arka arkaya gönderiyor). Çıkmak için "Yeni formül".
       if (found) {
         if (!editing || editing.latex !== found.latex) enterEdit(found);
         else release(found);
       }
-      $('diag').textContent = diag.last.join('\n');
+      $('diag').textContent = [`${t0} → ${found ? 'formül: ' + found.kind : 'formül yok'}`, ...diag.last].join('\n');
     } catch (err) {
       console.error(err);
       status('Bu formül okunamadı: ' + (err.message || err), 'err');
-      $('diag').textContent = [...diag.last, 'genel: ' + (err.code || '') + ' ' + (err.message || err)].join('\n');
+      $('diag').textContent = [`${t0} → hata`, ...diag.last, 'genel: ' + (err.code || '') + ' ' + (err.message || err)].join('\n');
     } finally {
       busy = false;
+      if (again) { again = false; onSelectionChanged(); }
     }
   }, 200);
 }
