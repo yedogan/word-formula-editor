@@ -1,7 +1,7 @@
 // Word ile alışveriş: formül resmini OOXML paketine koyma, seçili formülü tanıma.
 /* global Word, Office */
-import { utf8ToB64 } from './render.js';
-import { oleToLatex } from './mtef.js';
+import { utf8ToB64 } from './render.js?v=1.1.5';
+import { oleToLatex } from './mtef.js?v=1.1.5';
 
 export const TITLE = 'Formül Editörü';
 const EMU = 12700; // 1 pt

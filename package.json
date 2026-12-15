@@ -1,10 +1,10 @@
 {
   "name": "word-formula-editor",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Word için görsel formül editörü (Office eklentisi)",
   "scripts": {
     "symbols": "node scripts/gen-symbols.mjs",
-    "manifest": "node scripts/build-manifest.mjs && cp manifest.xml site/manifest.xml",
+    "manifest": "node scripts/bust-cache.mjs && node scripts/build-manifest.mjs && cp manifest.xml site/manifest.xml",
     "vendor": "rm -rf site/vendor && mkdir -p site/vendor/mathlive site/vendor/mathjax/input/tex site/vendor/mathjax-stix2-font/svg && cp node_modules/mathlive/mathlive.min.mjs node_modules/mathlive/mathlive-static.css node_modules/mathlive/LICENSE.txt site/vendor/mathlive/ && cp -r node_modules/mathlive/fonts site/vendor/mathlive/ && cp -r node_modules/mathjax/input/tex/extensions site/vendor/mathjax/input/tex/ && cp node_modules/mathjax/LICENSE site/vendor/mathjax/ && cp node_modules/@mathjax/mathjax-stix2-font/tex-mml-svg-mathjax-stix2.js node_modules/@mathjax/mathjax-stix2-font/package.json site/vendor/mathjax-stix2-font/ && cp -r node_modules/@mathjax/mathjax-stix2-font/svg/dynamic site/vendor/mathjax-stix2-font/svg/",
     "test": "node test/mtef.mjs test/samples/*.bin"
   },
