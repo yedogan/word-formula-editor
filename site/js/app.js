@@ -1,8 +1,8 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
-import { PALETTE } from './palette.js?v=1.1.7';
-import { renderLatex, normalizeLatex } from './render.js?v=1.1.7';
-import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.1.7';
+import { PALETTE } from './palette.js?v=1.1.8';
+import { renderLatex, normalizeLatex } from './render.js?v=1.1.8';
+import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.1.8';
 
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');
@@ -19,6 +19,8 @@ MathfieldElement.decimalSeparator = prefs.decimal || ',';
 mf.mathVirtualKeyboardPolicy = 'manual';
 mf.smartFence = true;
 mf.smartSuperscript = true;
+// Boşluk tuşu formüle boşluk koysun (MathLive varsayılanında yok sayılır)
+mf.mathModeSpace = '\\:';
 
 $('decimalSel').value = MathfieldElement.decimalSeparator;
 $('decimalSel').addEventListener('change', (e) => {

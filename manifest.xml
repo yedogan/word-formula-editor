@@ -5,7 +5,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>e14f5538-4ed0-4766-a0fd-b6c420641623</Id>
-  <Version>1.1.7.0</Version>
+  <Version>1.1.8.0</Version>
   <ProviderName>Yunus Emre Doğan</ProviderName>
   <DefaultLocale>tr-TR</DefaultLocale>
   <DisplayName DefaultValue="Formül Editörü" />
@@ -25,7 +25,7 @@
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://yedogan.github.io/word-formula-editor/taskpane.html?v=1.1.7" />
+    <SourceLocation DefaultValue="https://yedogan.github.io/word-formula-editor/taskpane.html?v=1.1.8" />
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -76,7 +76,7 @@
         <bt:Image id="Icon.80" DefaultValue="https://yedogan.github.io/word-formula-editor/assets/icon-80.png" />
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Taskpane.Url" DefaultValue="https://yedogan.github.io/word-formula-editor/taskpane.html?v=1.1.7" />
+        <bt:Url id="Taskpane.Url" DefaultValue="https://yedogan.github.io/word-formula-editor/taskpane.html?v=1.1.8" />
         <bt:Url id="Commands.Url" DefaultValue="https://yedogan.github.io/word-formula-editor/commands.html" />
         <bt:Url id="Home.Url" DefaultValue="https://yedogan.github.io/word-formula-editor/" />
       </bt:Urls>
