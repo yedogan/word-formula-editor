@@ -1,8 +1,8 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
-import { PALETTE } from './palette.js?v=1.1.8';
-import { renderLatex, normalizeLatex } from './render.js?v=1.1.8';
-import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.1.8';
+import { PALETTE } from './palette.js?v=1.1.9';
+import { renderLatex, normalizeLatex } from './render.js?v=1.1.9';
+import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.1.9';
 
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');
@@ -98,6 +98,8 @@ let editing = null; // { kind: 'ours'|'mathtype', latex }
 function enterEdit(found) {
   if (editing) release(editing);
   editing = found;
+  sizeOverride = null;
+  showSize();
   mf.setValue(found.latex, { silenceNotifications: true });
   latexBox.value = found.latex;
   $('editBadge').textContent = found.kind === 'mathtype' ? 'MathType formülü düzenleniyor' : 'Seçili formül düzenleniyor';
@@ -125,6 +127,39 @@ function leaveEdit({ clear = false } = {}) {
 $('newBtn').addEventListener('click', () => { leaveEdit({ clear: true }); mf.focus(); });
 $('clearBtn').addEventListener('click', () => { mf.setValue(''); latexBox.value = ''; status(''); mf.focus(); });
 
+// ---------- Yazı boyutu ----------
+let sizeOverride = null; // null = otomatik
+function showSize() {
+  $('sizeVal').textContent = sizeOverride ? `${sizeOverride} pt` : 'Otomatik';
+  $('sizeAuto').hidden = !sizeOverride;
+}
+// Otomatik boyut: düzenlenen formülün kendi boyutu, yoksa imlecin bulunduğu yazının boyutu
+async function autoSize() {
+  if (editing) {
+    if (editing.fontPt) return editing.fontPt;
+    if (editing.heightPt) {
+      const probe = await renderLatex(normalizeLatex(editing.latex), { fontPt: 12, noPng: true });
+      return Math.round(Math.min(28, Math.max(8, (12 * editing.heightPt) / probe.heightPt)) * 2) / 2;
+    }
+  }
+  return Word.run(async (ctx) => {
+    const sel = ctx.document.getSelection();
+    sel.font.load('size');
+    await ctx.sync();
+    return sel.font.size || 12;
+  });
+}
+async function stepSize(d) {
+  try {
+    const base = sizeOverride ?? (await autoSize());
+    sizeOverride = Math.min(72, Math.max(6, Math.round((base + d) * 2) / 2));
+    showSize();
+  } catch (e) { console.error(e); }
+}
+$('sizeUp').addEventListener('click', () => stepSize(1));
+$('sizeDown').addEventListener('click', () => stepSize(-1));
+$('sizeAuto').addEventListener('click', () => { sizeOverride = null; showSize(); });
+
 // ---------- Word'e ekleme ----------
 async function commit() {
   let latex = mf.getValue('latex-unstyled').trim();
@@ -135,26 +170,17 @@ async function commit() {
   $('insertBtn').disabled = true;
   const wasEditing = !!editing;
   try {
-    const draw = async (ctx, r) => {
-      r.font.load('size');
-      await ctx.sync();
-      try {
-        return await renderLatex(latex, { fontPt: r.font.size || 12 });
-      } catch (e) {
-        throw new Error('Formül çizilemedi: ' + e.message);
-      }
-    };
+    const fontPt = sizeOverride ?? (await autoSize());
+    let img;
+    try {
+      img = await renderLatex(latex, { fontPt });
+    } catch (e) {
+      throw new Error('Formül çizilemedi: ' + e.message);
+    }
     if (wasEditing) {
       // Düzenlenen formülün kayıtlı yerine yaz (seçim değişmiş olsa bile)
       const r = editing.range;
-      // Eski formülün yazı boyutunu koru
-      let fontPt = editing.fontPt || null;
-      if (!fontPt && editing.heightPt) {
-        const probe = await renderLatex(normalizeLatex(editing.latex), { fontPt: 12, noPng: true });
-        fontPt = Math.round(Math.min(28, Math.max(8, (12 * editing.heightPt) / probe.heightPt)) * 2) / 2;
-      }
       await Word.run(r, async (ctx) => {
-        const img = fontPt ? await renderLatex(latex, { fontPt }) : await draw(ctx, r);
         const nr = r.insertOoxml(buildPicturePackage(img, latex), 'Replace');
         nr.getRange('End').select();
         await ctx.sync();
@@ -162,7 +188,6 @@ async function commit() {
     } else {
       await Word.run(async (ctx) => {
         const sel = ctx.document.getSelection();
-        const img = await draw(ctx, sel);
         let target = sel;
         if (display) {
           const p = sel.paragraphs.getFirst();
