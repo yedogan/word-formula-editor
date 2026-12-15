@@ -2,7 +2,7 @@
 import asyncio, base64, json, sys
 from playwright.async_api import async_playwright
 ole = base64.b64encode(open('test/samples/oleObject1.bin','rb').read()).decode()
-OOXML = f'<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"><pkg:part pkg:name="/word/document.xml"><pkg:xmlData><w:document xmlns:w="x"><o:OLEObject xmlns:o="y" ProgID="Equation.DSMT4"/></w:document></pkg:xmlData></pkg:part><pkg:part pkg:name="/word/embeddings/oleObject1.bin" pkg:contentType="application/vnd.openxmlformats-officedocument.oleObject"><pkg:binaryData>{ole}</pkg:binaryData></pkg:part></pkg:package>'
+OOXML = f'<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"><pkg:part pkg:name="/word/document.xml"><pkg:xmlData><w:document xmlns:w="x"><v:shape xmlns:v="z" style="width:92.95pt;height:37.05pt"/><o:OLEObject xmlns:o="y" ProgID="Equation.DSMT4"/></w:document></pkg:xmlData></pkg:part><pkg:part pkg:name="/word/embeddings/oleObject1.bin" pkg:contentType="application/vnd.openxmlformats-officedocument.oleObject"><pkg:binaryData>{ole}</pkg:binaryData></pkg:part></pkg:package>'
 MOCK = r"""
 window.__ooxml=[]; window.__selOle=false;
 window.Office={CoercionType:{Ooxml:'ooxml'},AsyncResultStatus:{Succeeded:'succeeded'},HostType:{Word:'Word'},EventType:{DocumentSelectionChanged:'sel'},

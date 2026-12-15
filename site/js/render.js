@@ -22,7 +22,8 @@ export function normalizeLatex(latex) {
  * @returns {Promise<{svg:string, png:string, widthPt:number, heightPt:number, depthPt:number}>}
  *   png: base64 (önek yok)
  */
-export async function renderLatex(latex, { fontPt = 12 } = {}) {
+export async function renderLatex(latex, opts = {}) {
+  const fontPt = opts.fontPt || 12;
   await ready();
   MathJax.texReset();
   const node = await MathJax.tex2svgPromise(latex, { display: true });
@@ -45,8 +46,9 @@ export async function renderLatex(latex, { fontPt = 12 } = {}) {
   let svg = new XMLSerializer().serializeToString(svgEl).replace(/currentColor/g, '#000000');
   if (!svg.startsWith('<?xml')) svg = '<?xml version="1.0" encoding="UTF-8"?>' + svg;
 
+  if (opts.noPng) return { svg, widthPt, heightPt, depthPt, fontPt };
   const png = await svgToPng(svg, widthPt, heightPt);
-  return { svg, png, widthPt, heightPt, depthPt };
+  return { svg, png, widthPt, heightPt, depthPt, fontPt };
 }
 
 async function svgToPng(svg, widthPt, heightPt) {

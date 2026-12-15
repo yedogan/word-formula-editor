@@ -1,7 +1,7 @@
 // Word ile alışveriş: formül resmini OOXML paketine koyma, seçili formülü tanıma.
 /* global Word, Office */
-import { utf8ToB64 } from './render.js?v=1.1.6';
-import { oleToLatex } from './mtef.js?v=1.1.6';
+import { utf8ToB64 } from './render.js?v=1.1.7';
+import { oleToLatex } from './mtef.js?v=1.1.7';
 
 export const TITLE = 'Formül Editörü';
 const EMU = 12700; // 1 pt
@@ -17,7 +17,7 @@ export function buildPicturePackage(img, latex, { display = false } = {}) {
   const run =
     `<w:r><w:rPr>${drop ? `<w:position w:val="-${drop}"/>` : ''}</w:rPr><w:drawing>` +
     `<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>` +
-    `<wp:docPr id="1" name="Formül" title="${TITLE}" descr="${alt}"/>` +
+    `<wp:docPr id="1" name="Formül" title="${TITLE} | ${img.fontPt}" descr="${alt}"/>` +
     '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
     '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>' +
     `<pic:nvPicPr><pic:cNvPr id="0" name="formul.png" descr="${alt}"/><pic:cNvPicPr/></pic:nvPicPr>` +
@@ -67,7 +67,10 @@ export function mathTypeLatexFromOoxml(ooxml) {
     if (!/embeddings\/.*\.bin$/i.test(name)) continue;
     const data = part.getElementsByTagNameNS(PKG, 'binaryData')[0];
     if (!data) continue;
-    return oleToLatex(b64ToBytes(data.textContent));
+    const latex = oleToLatex(b64ToBytes(data.textContent));
+    // Nesnenin belgedeki yüksekliği (MathType'ın kendi yazı boyutunu bulmak için)
+    const m = ooxml.match(/<v:shape [^>]*style="[^"]*height:([\d.]+)pt/);
+    return { latex, heightPt: m ? parseFloat(m[1]) : null };
   }
   throw new Error('MathType nesnesinin verisi Word’den alınamadı');
 }
@@ -102,13 +105,14 @@ export async function detectSelection() {
     // 1) Bu editörün formül resmi
     try {
       const pics = sel.inlinePictures;
-      pics.load('items/altTextTitle,items/altTextDescription');
+      pics.load('items/altTextTitle,items/altTextDescription,items/height');
       await ctx.sync();
-      const ours = pics.items.find((p) => p.altTextTitle === TITLE);
+      const ours = pics.items.find((p) => (p.altTextTitle || '').startsWith(TITLE));
       if (ours && pics.items.length === 1) {
+        const fontPt = parseFloat((ours.altTextTitle.split('|')[1] || '').trim()) || null;
         ctx.trackedObjects.add(sel);
         await ctx.sync();
-        return { kind: 'ours', latex: ours.altTextDescription || '', range: sel };
+        return { kind: 'ours', latex: ours.altTextDescription || '', fontPt, heightPt: ours.height || null, range: sel };
       }
     } catch (e) { note('resim', e); }
 
@@ -127,12 +131,13 @@ export async function detectSelection() {
       try { ox = await fn(); } catch (e) { note(name, e); continue; }
       diag.last.push(`${name}: ${ox ? ox.length + ' bayt' : 'boş'}${ox && /Equation\.DSMT/.test(ox) ? ', MathType bulundu' : ''}${ox && /binaryData/.test(ox) ? ', ikili veri var' : ''}`);
       if (ox && /Equation\.DSMT|Equation\.3/.test(ox)) {
-        const latex = mathTypeLatexFromOoxml(ox);
-        if (latex != null) {
+        const mt = mathTypeLatexFromOoxml(ox);
+        if (mt != null) {
+          const { latex, heightPt } = mt;
           // Formülün yerini hatırla: seçim sonradan değişse de Güncelle aynı formülü değiştirir
           ctx.trackedObjects.add(sel);
           await ctx.sync();
-          return { kind: 'mathtype', latex, range: sel };
+          return { kind: 'mathtype', latex, heightPt, range: sel };
         }
       }
     }

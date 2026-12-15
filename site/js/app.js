@@ -1,8 +1,8 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
-import { PALETTE } from './palette.js?v=1.1.6';
-import { renderLatex, normalizeLatex } from './render.js?v=1.1.6';
-import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.1.6';
+import { PALETTE } from './palette.js?v=1.1.7';
+import { renderLatex, normalizeLatex } from './render.js?v=1.1.7';
+import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.1.7';
 
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');
@@ -145,8 +145,14 @@ async function commit() {
     if (wasEditing) {
       // Düzenlenen formülün kayıtlı yerine yaz (seçim değişmiş olsa bile)
       const r = editing.range;
+      // Eski formülün yazı boyutunu koru
+      let fontPt = editing.fontPt || null;
+      if (!fontPt && editing.heightPt) {
+        const probe = await renderLatex(normalizeLatex(editing.latex), { fontPt: 12, noPng: true });
+        fontPt = Math.round(Math.min(28, Math.max(8, (12 * editing.heightPt) / probe.heightPt)) * 2) / 2;
+      }
       await Word.run(r, async (ctx) => {
-        const img = await draw(ctx, r);
+        const img = fontPt ? await renderLatex(latex, { fontPt }) : await draw(ctx, r);
         const nr = r.insertOoxml(buildPicturePackage(img, latex), 'Replace');
         nr.getRange('End').select();
         await ctx.sync();
