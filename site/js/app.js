@@ -1,7 +1,7 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
 import { PALETTE } from './palette.js';
-import { renderLatex } from './render.js';
+import { renderLatex, normalizeLatex } from './render.js';
 import { buildPicturePackage, detectSelection, diag } from './wordio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -118,9 +118,10 @@ $('clearBtn').addEventListener('click', () => { mf.setValue(''); latexBox.value 
 
 // ---------- Word'e ekleme ----------
 async function commit() {
-  const latex = mf.getValue('latex-unstyled').trim();
+  let latex = mf.getValue('latex-unstyled').trim();
   if (!latex) { status('Önce bir formül yazın.', 'err'); return; }
   if (/\\placeholder/.test(latex)) { status('Formülde boş kutu kaldı; doldurun ya da silin.', 'err'); return; }
+  latex = normalizeLatex(latex);
 
   $('insertBtn').disabled = true;
   const wasEditing = !!editing;

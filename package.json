@@ -1,6 +1,6 @@
 {
   "name": "word-formula-editor",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Word için görsel formül editörü (Office eklentisi)",
   "scripts": {
     "symbols": "node scripts/gen-symbols.mjs",

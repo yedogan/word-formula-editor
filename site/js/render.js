@@ -4,6 +4,20 @@
 
 const ready = () => MathJax.startup.promise;
 
+// MathLive'ın kendine özgü komutlarını standart LaTeX'e çevirir
+export function normalizeLatex(latex) {
+  return latex
+    .replace(/\\differentialD/g, '\\mathrm{d}')
+    .replace(/\\capitalDifferentialD/g, '\\mathrm{D}')
+    .replace(/\\exponentialE/g, '\\mathrm{e}')
+    .replace(/\\imaginaryI/g, '\\mathrm{i}')
+    .replace(/\\imaginaryJ/g, '\\mathrm{j}')
+    .replace(/\\mleft/g, '\\left')
+    .replace(/\\mright/g, '\\right')
+    .replace(/\\placeholder(\[[^\]]*\])?\{\}/g, '')
+    .trim();
+}
+
 /**
  * @returns {Promise<{svg:string, png:string, widthPt:number, heightPt:number, depthPt:number}>}
  *   png: base64 (önek yok)
