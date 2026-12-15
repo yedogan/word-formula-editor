@@ -93,7 +93,11 @@ export async function detectSelection() {
     const sel = ctx.document.getSelection();
     sel.load('text');
     await ctx.sync();
-    if (sel.text.length > 3) return null;
+    const t = sel.text || '';
+    diag.last.push(`seçim: ${t.length} karakter ${JSON.stringify(t.slice(0, 40))}`);
+    // MathType nesneleri çoğu zaman bir EMBED alanının içindedir; seçim metni alan kodunu içerebilir
+    const looksLikeObject = t.length <= 3 || /EMBED|Equation/i.test(t);
+    if (!looksLikeObject) return null;
 
     // 1) Bu editörün formül resmi
     try {
@@ -117,6 +121,7 @@ export async function detectSelection() {
     for (const [name, fn] of tries) {
       let ox = null;
       try { ox = await fn(); } catch (e) { note(name, e); continue; }
+      diag.last.push(`${name}: ${ox ? ox.length + ' bayt' : 'boş'}${ox && /Equation\.DSMT/.test(ox) ? ', MathType bulundu' : ''}${ox && /binaryData/.test(ox) ? ', ikili veri var' : ''}`);
       if (ox && /Equation\.DSMT|Equation\.3/.test(ox)) {
         const latex = mathTypeLatexFromOoxml(ox);
         if (latex != null) return { kind: 'mathtype', latex };
