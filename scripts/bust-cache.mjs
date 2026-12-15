@@ -5,7 +5,7 @@ const tag = (s) => s.replace(/((?:\.\.?\/|js\/|css\/)[\w./-]+?\.(?:js|css))(\?v=
 const files = ['site/taskpane.html', ...fs.readdirSync('site/js').map((f) => 'site/js/' + f)];
 for (const f of files) {
   const s = fs.readFileSync(f, 'utf8');
-  const out = tag(s);
+  const out = tag(s).replace(/Sürüm [\w.]+</, `Sürüm ${V}<`);
   if (out !== s) fs.writeFileSync(f, out);
 }
 console.log('önbellek etiketi', V);
