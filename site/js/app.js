@@ -1,8 +1,8 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
-import { PALETTE } from './palette.js?v=1.2.0';
-import { renderLatex, normalizeLatex } from './render.js?v=1.2.0';
-import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.2.0';
+import { PALETTE } from './palette.js?v=1.2.2';
+import { renderLatex, normalizeLatex } from './render.js?v=1.2.2';
+import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.2.2';
 
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');

@@ -1,7 +1,7 @@
 // Word ile alışveriş: formül resmini OOXML paketine koyma, seçili formülü tanıma.
 /* global Word, Office */
-import { utf8ToB64 } from './render.js?v=1.2.0';
-import { oleToLatex } from './mtef.js?v=1.2.0';
+import { utf8ToB64 } from './render.js?v=1.2.2';
+import { oleToLatex } from './mtef.js?v=1.2.2';
 
 export const TITLE = 'Formül Editörü';
 const EMU = 12700; // 1 pt
@@ -94,8 +94,10 @@ export async function detectSelection() {
   diag.last = [];
   return Word.run(async (ctx) => {
     const sel = ctx.document.getSelection();
-    sel.load('text');
+    sel.load('text,isEmpty');
     await ctx.sync();
+    // Sadece imleç (seçim yok): formül tıklanmamıştır, Word'ü hiç yormadan çık
+    if (sel.isEmpty) return null;
     const t = sel.text || '';
     diag.last.push(`seçim: ${t.length} karakter ${JSON.stringify(t.slice(0, 40))}`);
     // MathType nesneleri çoğu zaman bir EMBED alanının içindedir; seçim metni alan kodunu içerebilir

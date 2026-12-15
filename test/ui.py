@@ -8,7 +8,7 @@ window.__ooxml=[]; window.__selOle=false;
 window.Office={CoercionType:{Ooxml:'ooxml'},AsyncResultStatus:{Succeeded:'succeeded'},HostType:{Word:'Word'},EventType:{DocumentSelectionChanged:'sel'},
  onReady:(cb)=>setTimeout(()=>cb({host:'Word'}),0),
  context:{requirements:{isSetSupported:()=>true},document:{getSelectedDataAsync:(t,cb)=>cb({status:'succeeded',value:OOXML}),addHandlerAsync:(t,h)=>{window.__selHandler=h}}}};
-const rng=()=>({load(){},text:'',font:{load(){},size:12},paragraphs:{getFirst:()=>({load(){},text:'',insertParagraph:()=>({getRange:()=>rng()})})},
+const rng=()=>({load(){},isEmpty:false,text:'',font:{load(){},size:12},paragraphs:{getFirst:()=>({load(){},text:'',insertParagraph:()=>({getRange:()=>rng()})})},
   inlinePictures:{load(){},items:[]},
   getOoxml:()=>{throw Object.assign(new Error('GeneralException'),{code:'GeneralException'})},
   insertOoxml:(x)=>{window.__ooxml.push(x); return {getRange:()=>({select(){}})}} });

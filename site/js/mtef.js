@@ -1,7 +1,7 @@
 // Eski masaüstü MathType (Equation.DSMT4) formüllerini okur:
 //   OLE dosyası (oleObjectN.bin) -> "Equation Native" akışı -> MTEF v5 -> LaTeX
 // Biçim: Wiris "MathType MTEF v.5" ve "MTEF Storage" belgeleri.
-import { MATH_SYMBOLS } from './symbols.js?v=1.2.0';
+import { MATH_SYMBOLS } from './symbols.js?v=1.2.2';
 
 // ---------------------------------------------------------------- OLE (CFB) okuyucu
 export function readOleStream(bytes, wanted = 'Equation Native') {
