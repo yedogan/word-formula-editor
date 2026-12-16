@@ -1,8 +1,8 @@
 /* global Office, Word */
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
-import { PALETTE } from './palette.js?v=1.2.2';
-import { renderLatex, normalizeLatex } from './render.js?v=1.2.2';
-import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.2.2';
+import { PALETTE } from './palette.js?v=1.2.3';
+import { renderLatex, normalizeLatex } from './render.js?v=1.2.3';
+import { buildPicturePackage, detectSelection, diag } from './wordio.js?v=1.2.3';
 
 const $ = (id) => document.getElementById(id);
 const mf = $('mf');
@@ -99,7 +99,7 @@ function enterEdit(found) {
   if (editing) release(editing);
   editing = found;
   sizeOverride = null;
-  showSize();
+  refreshAuto();
   mf.setValue(found.latex, { silenceNotifications: true });
   latexBox.value = found.latex;
   $('editBadge').textContent = found.kind === 'mathtype' ? 'MathType formülü düzenleniyor' : 'Seçili formül düzenleniyor';
@@ -121,6 +121,9 @@ function leaveEdit({ clear = false } = {}) {
   $('editBadge').hidden = true;
   $('newBtn').hidden = true;
   $('insertBtn').textContent = 'Ekle';
+  sizeOverride = null;
+  autoPt = DEFAULT_PT;
+  showSize();
   if (clear || untouched) { mf.setValue(''); latexBox.value = ''; }
 }
 
@@ -128,37 +131,37 @@ $('newBtn').addEventListener('click', () => { leaveEdit({ clear: true }); mf.foc
 $('clearBtn').addEventListener('click', () => { mf.setValue(''); latexBox.value = ''; status(''); mf.focus(); });
 
 // ---------- Yazı boyutu ----------
+// Yeni formül varsayılan 12 pt; düzenlenen formül kendi boyutunu korur. Boyutlar hep tam sayı.
+const DEFAULT_PT = 12;
 let sizeOverride = null; // null = otomatik
+let autoPt = DEFAULT_PT;
 function showSize() {
-  $('sizeVal').textContent = sizeOverride ? `${sizeOverride} pt` : 'Otomatik';
-  $('sizeAuto').hidden = !sizeOverride;
+  $('sizeVal').textContent = `${sizeOverride ?? autoPt} pt`;
+  $('sizeAuto').hidden = sizeOverride == null;
 }
-// Otomatik boyut: düzenlenen formülün kendi boyutu, yoksa imlecin bulunduğu yazının boyutu
 async function autoSize() {
   if (editing) {
-    if (editing.fontPt) return editing.fontPt;
+    if (editing.fontPt) return Math.round(editing.fontPt);
     if (editing.heightPt) {
       const probe = await renderLatex(normalizeLatex(editing.latex), { fontPt: 12, noPng: true });
-      return Math.round(Math.min(28, Math.max(8, (12 * editing.heightPt) / probe.heightPt)) * 2) / 2;
+      return Math.round(Math.min(28, Math.max(8, (12 * editing.heightPt) / probe.heightPt)));
     }
   }
-  return Word.run(async (ctx) => {
-    const sel = ctx.document.getSelection();
-    sel.font.load('size');
-    await ctx.sync();
-    return sel.font.size || 12;
-  });
+  return DEFAULT_PT;
 }
-async function stepSize(d) {
-  try {
-    const base = sizeOverride ?? (await autoSize());
-    sizeOverride = Math.min(72, Math.max(6, Math.round((base + d) * 2) / 2));
-    showSize();
-  } catch (e) { console.error(e); }
+async function refreshAuto() {
+  try { autoPt = await autoSize(); } catch (e) { autoPt = DEFAULT_PT; }
+  showSize();
+}
+function stepSize(d) {
+  const base = Math.round(sizeOverride ?? autoPt);
+  sizeOverride = Math.min(72, Math.max(6, base + d));
+  showSize();
 }
 $('sizeUp').addEventListener('click', () => stepSize(1));
 $('sizeDown').addEventListener('click', () => stepSize(-1));
 $('sizeAuto').addEventListener('click', () => { sizeOverride = null; showSize(); });
+showSize();
 
 // ---------- Word'e ekleme ----------
 async function commit() {
